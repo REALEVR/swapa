@@ -48,18 +48,26 @@ supabase/tests/          rule checks that run on plain Postgres
 
 ## Set up the Supabase project (once)
 
-The app uses the project already used for the sign-up list (`ybrfuimnmekjtyagstkm`).
+The app currently points at the Supabase project that holds the early sign-up list (`ybrfuimnmekjtyagstkm`, set in `src/config.js`). To use a different project, see *Use a different Supabase project* below first.
 
-1. **Create the database.** In the Supabase dashboard, open *SQL Editor*, paste the whole of `supabase/migrations/20261220000000_swapa_app.sql` and run it. It keeps the existing `swapa_signups` table and its rows.
-2. **Turn on Google sign-in.** *Authentication → Sign In / Providers → Google*: enable it and paste a client ID and secret from Google Cloud Console (an OAuth client of type *Web application*, with `https://ybrfuimnmekjtyagstkm.supabase.co/auth/v1/callback` as its redirect URI).
-3. **Allow the app's address.** *Authentication → URL Configuration*: set *Site URL* to the address the app is served from (for GitHub Pages, `https://realevr.github.io/swapa/`), and add it, plus `http://localhost:5173/` for local work, under *Redirect URLs*.
-4. **Email links.** Email sign-in works straight away, but Supabase's built-in mailer only sends a few emails an hour. Before launch, set up your own SMTP under *Authentication → Emails*.
-5. **Make yourself team.** Sign in to the app once, then in the SQL Editor:
+1. **Create the database.** In the Supabase dashboard, open *SQL Editor*, paste the whole of `supabase/migrations/20261220000000_swapa_app.sql` and run it. On a project that already has the `swapa_signups` table, it keeps the table and its rows; on a new project, it creates it.
+2. **Turn on Google sign-in.** Follow [docs/google-sign-in.md](docs/google-sign-in.md): it covers the Google Cloud side, the Supabase Google provider, and the allowed sign-in addresses.
+3. **Email links.** Email sign-in works straight away, but Supabase's built-in mailer only sends a few emails an hour. Before launch, set up your own SMTP under *Authentication → Emails*.
+4. **Make yourself team.** Sign in to the app once, then in the SQL Editor:
    ```sql
    update profiles set is_team = true
    where id = (select id from auth.users where email = 'you@example.com');
    ```
    Team HQ then shows in the menu.
+
+### Use a different Supabase project
+
+The app needs two values from the project, both shown in its **Connect** dialog in the Supabase dashboard: the **Project URL** (`https://<project-ref>.supabase.co`) and the **publishable key** (`sb_publishable_...`; every key is also listed under *Settings → API Keys*, where you can create a publishable key if the project has none). The publishable key is meant to be public; never use the secret or `service_role` key in the app.
+
+- **For the live site:** in the GitHub repository, add them under *Settings → Secrets and variables → Actions → Variables* as `SUPABASE_URL` and `SUPABASE_KEY`. The next deploy uses them. Or change the defaults in `src/config.js`.
+- **For local work:** copy `.env.example` to `.env` and fill them in.
+
+Then run steps 1 to 4 above on that project. Rows in the old project's `swapa_signups` table don't move by themselves: export them from the old project's *Table Editor* as CSV and import them into the new one.
 
 ## Run it locally
 
