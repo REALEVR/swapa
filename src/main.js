@@ -148,7 +148,10 @@ document.addEventListener('click', e => {
     requestDialog(car, () => { state.tab = 'upcoming'; invalidate('swaps', 'market'); go('swaps'); });
     return;
   }
-  if (d.act) { act(() => api.respondSwap(d.s, d.act === 'accept'), d.act === 'accept' ? 'Swap confirmed' : 'Request declined', 'swaps', 'market'); return; }
+  if (d.pick) { act(() => api.selectSwap(d.pick), 'Car picked. You both pay your fee to the Swapa team, then you approve.', 'swaps'); return; }
+  if (d.unpick) { act(() => api.unselectSwap(d.unpick), 'Pick removed. Choose another car.', 'swaps'); return; }
+  if (d.act) { if (d.act === 'decline' && !confirm('Decline this request?')) return; act(() => api.respondSwap(d.s, d.act === 'accept'), d.act === 'accept' ? 'Swap approved' : 'Request declined', 'swaps', 'market'); return; }
+  if (d.paid) { act(() => api.teamSetSwapPaid(d.s, d.paid, d.v === 'true'), d.v === 'true' ? 'Payment recorded' : 'Payment removed', 'admin'); return; }
   if (d.cancel) { if (confirm('Cancel this swap?')) act(() => api.cancelSwap(d.cancel), 'Swap cancelled', 'swaps', 'market'); return; }
   if (d.check) { checkDialog(findSwap(d.s), d.check, afterSwapChange); return; }
   if (d.chat) { if (state.openChats.has(d.chat)) { stopChat(d.chat); refresh(); } else openChat(d.chat); return; }

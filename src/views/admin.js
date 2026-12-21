@@ -37,7 +37,7 @@ function signups() {
 
 export function admin() {
   const st = state.admin.stats || {};
-  const tiles = [['Members', st.members, 'y'], ['Members to activate', st.to_activate, 'c'], ['Cars ready', st.cars_ready, ''], ['Waiting inspection', st.to_inspect, ''], ['On the road', st.on_the_road, 'v'], ['Flagged checks (30 days)', st.flagged_checks, ''], ['List sign-ups', st.signups, '']];
+  const tiles = [['Members', st.members, 'y'], ['Members to activate', st.to_activate, 'c'], ['Cars ready', st.cars_ready, ''], ['Waiting inspection', st.to_inspect, ''], ['Fees due', st.fees_due, 'y'], ['On the road', st.on_the_road, 'v'], ['Flagged checks (30 days)', st.flagged_checks, ''], ['List sign-ups', st.signups, '']];
   const t = state.atab;
   const body = t === 'members' ? members() : t === 'cars' ? cars() : t === 'signups' ? signups()
     : `<div class="grid">${(state.admin.swaps || []).map(s => swapCard(s, true)).join('') || '<p class="note">No swaps yet.</p>'}</div>`;

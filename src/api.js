@@ -98,6 +98,9 @@ export async function handoverPhotoUrls(paths) {
 export const mySwaps = () => rpc('my_swaps');
 export const requestSwap = (car, myCar, from, to, message) =>
   rpc('request_swap', { p_car: car, p_my_car: myCar, p_from: from, p_to: to, p_message: message || null });
+export const selectSwap = id => rpc('select_swap', { p_swap: id });
+export const unselectSwap = id => rpc('unselect_swap', { p_swap: id });
+export const teamSetSwapPaid = (id, side, paid) => rpc('team_set_swap_paid', { p_swap: id, p_side: side, p_paid: paid });
 export const respondSwap = (id, accept) => rpc('respond_swap', { p_swap: id, p_accept: accept });
 export const cancelSwap = id => rpc('cancel_swap', { p_swap: id });
 export const recordCheck = (swap, car, stage, fuel, km, items, notes, photos) =>

@@ -4,8 +4,14 @@ import { state, uid, memberReady } from '../state.js';
 import { esc, fmt, ugx, dstr, days, today, art, fuelBar, readyList, carReady, serviceLine, planFor, firstName, shortDate } from '../ui.js';
 import { plans } from './public.js';
 
-const LABEL = { requested: ['warn', 'Waiting for a reply'], accepted: ['goldc', 'Confirmed'], in_progress: ['good', 'On the road'], completed: ['quiet', 'Completed'], declined: ['bad', 'Declined'], cancelled: ['quiet', 'Cancelled'] };
+const LABEL = { requested: ['warn', 'Waiting for a reply'], selected: ['goldc', 'Car picked · fees due'], accepted: ['goldc', 'Confirmed'], in_progress: ['good', 'On the road'], completed: ['quiet', 'Completed'], declined: ['bad', 'Declined'], cancelled: ['quiet', 'Cancelled'] };
 const LIVE = ['accepted', 'in_progress'];
+const OPEN = ['requested', 'selected', ...LIVE];
+const bothPaid = s => s.requester_paid && s.owner_paid;
+const iPaid = s => s.i_am_owner ? s.owner_paid : s.requester_paid;
+const label = s => s.status === 'selected' && bothPaid(s) ? ['good', 'Fees paid · ready to approve'] : LABEL[s.status];
+// Received today, in the member's own time zone.
+const isToday = ts => { const d = new Date(ts); return d.toDateString() === new Date().toDateString(); };
 
 // A swap as the viewer sees it: "mine" is the car the viewer hands over.
 export function sv(s) {
@@ -22,6 +28,7 @@ export function sv(s) {
 export function needsMe(s) {
   const v = sv(s);
   if (s.status === 'requested' && s.i_am_owner) return true;
+  if (s.status === 'selected' && (!iPaid(s) || (s.i_am_owner && bothPaid(s)))) return true;
   if (LIVE.includes(s.status) && v.started && !v.ck(v.theirs, 'pickup')) return true;
   if (s.status === 'in_progress' && v.ck(v.mine, 'pickup') && !v.ck(v.mine, 'return')) return true;
   return false;
@@ -39,7 +46,8 @@ function readinessItems(p) {
 // ---- Home
 export function home() {
   const p = state.profile, sw = state.swaps || [], cars = state.cars || [];
-  const asks = sw.filter(s => s.status === 'requested' && s.i_am_owner);
+  const asks = sw.filter(s => s.i_am_owner && (s.status === 'requested' || (s.status === 'selected' && bothPaid(s))));
+  const toPay = sw.filter(s => s.status === 'selected' && !iPaid(s));
   const live = sw.filter(s => LIVE.includes(s.status));
   const pickup = live.map(sv).find(v => v.started && !v.ck(v.theirs, 'pickup'));
   const month = today().slice(0, 7);
@@ -47,25 +55,62 @@ export function home() {
   const hot = (state.market || []).filter(c => !c.mine && !c.busy).slice(0, 12);
   return `<div class="hello"><h1>Hey ${esc(firstName(p.full_name))}, <span>where to next?</span></h1><a class="btn" href="#find">Find a car</a></div>
  ${memberReady(p) ? '' : `<div class="alert"><span><b>Almost there</b><br><span class="note">${esc(readinessItems(p).filter(x => !x[0]).map(x => x[1]).join(' · '))} still to do before you can swap.</span></span><a class="btn sm" href="#membership">See what's left</a></div>`}
- ${asks.length ? `<div class="alert"><span><b>${esc(asks[0].requester_first)} wants your ${esc(asks[0].cars.owner.name)}</b><br><span class="note">${dstr(asks[0].start)} → ${dstr(asks[0].end)} · they offer a ${esc(asks[0].cars.requester.name)}</span></span><a class="btn hot sm" href="#swaps" data-tab="now">Answer</a></div>` : ''}
+ ${toPay.filter(s => !s.i_am_owner).map(s => `<div class="alert"><span><b>${esc(s.owner_first)} picked your ${esc(s.cars.requester.name)}</b><br><span class="note">Pay your fee of ${ugx(s.requester_rate * days(s.start, s.end))} to the Swapa team so ${esc(s.owner_first)} can approve the swap for ${dstr(s.start)} → ${dstr(s.end)}.</span></span><a class="btn hot sm" href="#swaps" data-tab="now">See swap</a></div>`).join('')}
+ ${myCars(cars, sw)}
  ${pickup ? `<div class="alert" style="background:linear-gradient(90deg,rgba(255,210,63,.18),rgba(94,224,143,.12));border-color:rgba(255,210,63,.45)"><span><b>Pick-up day with ${esc(pickup.other)}</b><br><span class="note">Do the pick-up check on the ${esc(pickup.theirs.name)} before you drive off.</span></span><a class="btn sm" href="#swaps">Open swap</a></div>` : ''}
  <div class="grid g4" style="margin-bottom:28px">
   <div class="stat y"><span>Swaps this month</span><b>${sw.filter(s => s.start.startsWith(month) && !['declined', 'cancelled'].includes(s.status)).length}</b></div>
   <div class="stat"><span>On the go</span><b>${live.length}</b></div>
   <div class="stat c"><span>Cars ready</span><b>${ready}/${cars.length}</b></div>
-  <div class="stat v"><span>To answer</span><b>${asks.length}</b></div>
+  <div class="stat v"><span>To answer</span><b>${asks.length + toPay.length}</b></div>
  </div>
  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="font-size:24px">Hot right now</h2><a href="#find">See all</a></div>
  ${hot.length ? `<div class="rail">${hot.map((c, i) => `<a href="#find" class="panel car card" style="text-decoration:none;color:inherit">${art(c, 'r' + i, i, c.tag)}<div class="inner"><h2 style="font-size:19px">${esc(c.make)} ${esc(c.model)}</h2><span class="note">${esc(c.owner_first)}, ${esc(c.town)} · ${c.seats} seats</span></div></a>`).join('')}</div>`
     : '<p class="note">No cars are ready to swap yet. They show up here once the Swapa team has checked them.</p>'}
  <div class="grid g2" style="margin-top:22px">
   <div class="panel"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><h2 style="font-size:20px">Your swaps</h2><a href="#swaps">All</a></div>
-   ${sw.filter(s => ['requested', ...LIVE].includes(s.status)).map(s => { const v = sv(s); const [c, l] = s.status === 'requested' && s.i_am_owner ? ['goldc', 'Needs your answer'] : LABEL[s.status]; return `<a class="row" href="#swaps"><span><strong>${esc(v.other)}'s ${esc(v.theirs.name)}</strong><small>${dstr(s.start)} → ${dstr(s.end)}</small></span><span class="dot ${c}">${l}</span></a>`; }).join('') || '<p class="note">No swaps on the go.</p>'}
+   ${sw.filter(s => OPEN.includes(s.status)).map(s => { const v = sv(s); const [c, l] = s.status === 'requested' && s.i_am_owner ? ['goldc', 'Pick a car'] : label(s); return `<a class="row" href="#swaps"><span><strong>${esc(v.other)}'s ${esc(v.theirs.name)}</strong><small>${dstr(s.start)} → ${dstr(s.end)}</small></span><span class="dot ${c}">${l}</span></a>`; }).join('') || '<p class="note">No swaps on the go.</p>'}
   </div>
   <div class="panel"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><h2 style="font-size:20px">Your garage</h2><a href="#garage">Open</a></div>
    ${cars.map(c => { const r = carReady(c); return `<a class="row" href="#garage"><span><strong>${c.year} ${esc(c.make)} ${esc(c.model)}</strong><small>${r.ok ? 'Ready to swap' : c.status === 'pending' ? 'Waiting for the Swapa team to inspect it' : c.status === 'paused' ? 'Paused' : 'Not ready yet'}</small></span><span class="dot ${r.ok ? 'good' : 'warn'}">${r.ok ? 'Ready' : 'Not yet'}</span></a>`; }).join('') || '<p class="note">Add your car so members can swap with you. <a href="#garage">Add a car</a></p>'}
   </div>
  </div>`;
+}
+
+// Each of the member's cars, with the requests for it received today and any car
+// already picked. The owner picks one offered car, both pay, then the owner approves.
+function myCars(cars, sw) {
+  if (!cars.length) return '';
+  const incoming = sw.filter(s => s.i_am_owner && ['requested', 'selected'].includes(s.status));
+  const earlier = incoming.filter(s => s.status === 'requested' && !isToday(s.created_at)).length;
+  return `<section class="mycars"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h2 style="font-size:24px">${cars.length === 1 ? 'Your car' : 'Your cars'} and today's requests</h2>${earlier ? `<a href="#swaps" data-tab="now">${earlier} earlier ${earlier === 1 ? 'request' : 'requests'} still open</a>` : ''}</div>
+  ${cars.map((c, i) => {
+    const r = carReady(c);
+    const offers = incoming.filter(s => s.cars.owner.id === c.id && (s.status === 'selected' || isToday(s.created_at)))
+      .sort((a, b) => (b.status === 'selected') - (a.status === 'selected') || a.start.localeCompare(b.start));
+    return `<div class="mycar">
+    <article class="panel car card">${art(c, 'h' + c.id, i ? 1 : 3, r.ok ? 'Ready to swap' : 'Not ready yet')}<div class="inner"><h2 style="font-size:20px">${c.year} ${esc(c.make)} ${esc(c.model)}</h2><span><span class="plate">${esc(c.plate)}</span></span><ul class="chips"><li>${c.body}</li><li>${c.seats} seats</li><li>${planFor(c).name}</li></ul>${r.ok ? '' : '<a class="note" href="#garage">See what it needs</a>'}</div></article>
+    <div class="offers">${offers.length ? `<p class="note" style="margin:0">${offers.some(s => s.status === 'selected') ? 'You picked a car. Both of you pay your fee to the Swapa team, then approve.' : `Pick one of the ${offers.length === 1 ? 'car' : 'cars'} offered for your ${esc(c.model)}. Then you both pay your fee, and you approve.`}</p>${offers.map(offerCard).join('')}`
+      : `<p class="note">No requests for your ${esc(c.model)} today.${r.ok ? ' They show up here as members ask.' : ' Members can request it once the Swapa team has checked it.'}</p>`}</div>
+    </div>`;
+  }).join('')}</section>`;
+}
+
+function offerCard(s) {
+  const car = s.cars.requester, n = days(s.start, s.end), picked = s.status === 'selected';
+  return `<article class="panel offer${picked ? ' picked' : ''}">
+   ${art(car, 'o' + s.id.slice(0, 8), 2, picked ? 'Your pick' : '')}
+   <div class="inner">
+    <div class="top"><span class="lbl">${esc(car.make || '')} · ${car.year} · ${car.body}</span><span class="dot ${label(s)[0]}">${picked ? label(s)[1] : 'Offered'}</span></div>
+    <h3>${esc(car.name)}</h3>
+    <span class="note">${esc(s.requester_first)} · ${s.requester_swaps || 0} ${s.requester_swaps === 1 ? 'swap' : 'swaps'} · ${esc(car.town || '')}</span>
+    <ul class="chips">${car.seats ? `<li>${car.seats} seats</li>` : ''}${car.gear ? `<li>${car.gear}</li>` : ''}${car.fuel ? `<li>${car.fuel}</li>` : ''}<li class="mono">${dstr(s.start)} → ${dstr(s.end)} · ${n} ${n === 1 ? 'day' : 'days'}</li></ul>
+    ${s.message ? `<p class="quote">${esc(s.message)}</p>` : ''}
+    ${pickSteps(s)}
+    ${picked ? feeBox(s) : `<p class="note">If picked: you pay ${ugx(s.owner_rate * n)}, ${esc(s.requester_first)} pays ${ugx(s.requester_rate * n)}.</p>`}
+    <div class="acts">${ownerActs(s)}</div>
+   </div>
+  </article>`;
 }
 
 // ---- Find a car
@@ -102,13 +147,44 @@ export function chatInner(id) {
   const v = sv([...(state.swaps || []), ...(state.admin.swaps || [])].find(s => s.id === id));
   const msgs = state.chat[id];
   if (!msgs) return '<p class="note">Loading messages…</p>';
-  const closed = !['requested', ...LIVE].includes(v.s.status);
+  const closed = !OPEN.includes(v.s.status);
   return `${msgs.length ? msgs.map(m => { const me = m.sender_id === uid(); const who = me ? 'You' : m.sender_id === v.s.requester_id ? v.s.requester_first : v.s.owner_first; return `<div class="msg ${me ? 'me' : ''}"><i>${esc(who)}</i>${esc(m.body)}</div>`; }).join('') : '<p class="note">No messages yet. Agree a meeting point and time here.</p>'}
   ${closed ? '<p class="note">This swap is closed, so the chat is read-only.</p>' : `<form class="send" data-send="${id}"><input name="t" placeholder="Message ${esc(v.other)}" aria-label="Message" autocomplete="off" maxlength="1000"><button class="btn sm">Send</button></form><p class="note bad" id="err-${id}"></p>`}`;
 }
 
+// The three steps before a swap is approved, and where this one is.
+export function pickSteps(s) {
+  const st = s.status === 'requested' ? 1 : s.status === 'selected' ? (bothPaid(s) ? 3 : 2) : 4;
+  return `<ol class="flow">${['Pick a car', 'Both pay the fee', 'Approve'].map((t, i) => `<li class="${i + 1 < st ? 'done' : i + 1 === st ? 'now' : ''}">${i + 1 < st ? '✓' : i + 1}<span>${t}</span></li>`).join('')}</ol>`;
+}
+
+// Who pays what for this swap, and whether the Swapa team has it yet.
+export function feeBox(s, adminView = false) {
+  const n = days(s.start, s.end);
+  const line = (who, rate, paid, side) => `<li><span>${who} <small class="mono">${ugx(rate)} × ${n} ${n === 1 ? 'day' : 'days'}</small></span><b>${ugx(rate * n)}</b>${s.status === 'selected' || paid ? `<span class="dot ${paid ? 'good' : 'warn'}">${paid ? 'Paid' : 'Waiting'}</span>` : ''}${adminView && s.status === 'selected' ? `<button class="btn sm ${paid ? 'ghost' : ''}" data-paid="${side}" data-s="${s.id}" data-v="${!paid}">${paid ? 'Undo' : 'Mark paid'}</button>` : ''}</li>`;
+  const me = s.i_am_owner ? 'owner' : 'requester';
+  const rows = adminView
+    ? [[esc(s.requester_first), s.requester_rate, s.requester_paid, 'requester'], [esc(s.owner_first), s.owner_rate, s.owner_paid, 'owner']]
+    : [['You', s[me + '_rate'], s[me + '_paid'], me], [esc(s.i_am_owner ? s.requester_first : s.owner_first), s[(me === 'owner' ? 'requester' : 'owner') + '_rate'], s[(me === 'owner' ? 'requester' : 'owner') + '_paid']]];
+  return `<div class="fees"><span class="cap">Fees, paid to the Swapa team</span><ul>${rows.map(r => line(...r)).join('')}</ul>${!adminView && s.status === 'selected' && !iPaid(s) ? '<p class="note">Pay the Swapa team through the channels they give you. Nothing is charged in the app. The team marks it here once it arrives.</p>' : ''}</div>`;
+}
+
+// What the car's owner can do with a request: pick, then approve once both have paid.
+function ownerActs(s) {
+  if (s.status === 'requested') {
+    const other = (state.swaps || []).find(x => x.id !== s.id && x.status === 'selected' && x.cars.owner.id === s.cars.owner.id && x.start <= s.end && x.end >= s.start);
+    return other ? `<span class="note">You picked ${esc(other.requester_first)}'s ${esc(other.cars.requester.name)} for these dates.</span><button class="btn sm out" data-act="decline" data-s="${s.id}">Decline</button>`
+      : `<button class="btn sm" data-pick="${s.id}">Pick this car</button><button class="btn sm out" data-act="decline" data-s="${s.id}">Decline</button>`;
+  }
+  if (s.status === 'selected') {
+    const ok = bothPaid(s);
+    return `<button class="btn sm ${ok ? 'hot' : ''}" data-act="accept" data-s="${s.id}" ${ok ? '' : 'disabled title="Both fees must be paid first"'}>Approve swap</button>${!s.requester_paid && !s.owner_paid ? `<button class="btn sm out" data-unpick="${s.id}">Change pick</button>` : ''}<button class="btn sm ghost" data-act="decline" data-s="${s.id}">Decline</button>`;
+  }
+  return '';
+}
+
 export function swapCard(s, adminView = false) {
-  const v = sv(s), [c, l] = LABEL[s.status];
+  const v = sv(s), [c, l] = label(s);
   const tile = (car, cap) => {
     const p = v.ck(car, 'pickup'), r = v.ck(car, 'return');
     const photos = [...(p?.photos || []), ...(r?.photos || [])];
@@ -121,12 +197,12 @@ export function swapCard(s, adminView = false) {
   };
   let acts = '';
   if (!adminView) {
-    if (s.status === 'requested' && s.i_am_owner) acts += `<button class="btn sm" data-act="accept" data-s="${s.id}">Accept swap</button><button class="btn sm out" data-act="decline" data-s="${s.id}">Decline</button>`;
+    if (s.i_am_owner) acts += ownerActs(s);
     if (LIVE.includes(s.status) && v.started && !v.ck(v.theirs, 'pickup')) acts += `<button class="btn sm hot" data-check="pickup" data-s="${s.id}">Pick-up check: ${esc(v.theirs.name)}</button>`;
     if (LIVE.includes(s.status) && !v.started && !v.ck(v.theirs, 'pickup')) acts += `<span class="note">Pick-up check opens on ${dstr(s.start)}</span>`;
     if (s.status === 'in_progress' && v.ck(v.mine, 'pickup') && !v.ck(v.mine, 'return')) acts += `<button class="btn sm hot" data-check="return" data-s="${s.id}">Return check: ${esc(v.mine.name)}</button>`;
     if (s.status === 'in_progress' && !v.ck(v.mine, 'pickup')) acts += `<span class="note">Waiting for ${esc(v.other)} to check your ${esc(v.mine.name)} at pick-up</span>`;
-    if (s.status === 'requested' && !s.i_am_owner) acts += `<button class="btn sm out" data-cancel="${s.id}">Withdraw request</button>`;
+    if (['requested', 'selected'].includes(s.status) && !s.i_am_owner) acts += `<button class="btn sm out" data-cancel="${s.id}">Withdraw request</button>`;
     if (s.status === 'accepted' && !s.checks.length) acts += `<button class="btn sm ghost" data-cancel="${s.id}">Cancel swap</button>`;
   }
   const open = state.openChats.has(s.id);
@@ -136,8 +212,9 @@ export function swapCard(s, adminView = false) {
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="dot ${c}">${l}</span><span class="mono note">${dstr(s.start)} → ${dstr(s.end)} · ${n} ${n === 1 ? 'day' : 'days'}</span></div>
   <div class="swap">${adminView ? tile(v.mine, `${esc(s.requester_first)} hands over`) : tile(v.mine, 'You hand over')}<span class="arrow" aria-hidden="true">⇄</span>${adminView ? tile(v.theirs, `${esc(s.owner_first)} hands over`) : tile(v.theirs, `You get ${esc(v.other)}'s`)}</div>
   ${s.message ? `<p class="quote"><span class="cap" style="display:block">${adminView ? esc(s.requester_first) + ' wrote' : s.i_am_owner ? esc(v.other) + ' wrote' : 'You wrote'}</span>${esc(s.message)}</p>` : ''}
-  ${adminView ? `<p class="note">${esc(s.requester_first)} pays ${ugx(s.requester_rate)} × ${n} = ${ugx(s.requester_rate * n)} · ${esc(s.owner_first)} pays ${ugx(s.owner_rate)} × ${n} = ${ugx(s.owner_rate * n)}</p>`
-      : `<p class="note">You pay the Swapa team ${ugx(v.myRate)} × ${n} = <b>${ugx(v.myRate * n)}</b> for the ${esc(v.theirs.name)}.</p>`}
+  ${['requested', 'selected'].includes(s.status) ? pickSteps(s) : ''}
+  ${!adminView && s.status === 'selected' && !s.i_am_owner ? `<p class="note"><b>${esc(s.owner_first)} picked your ${esc(v.mine.name)}.</b> Pay your fee to the Swapa team, then ${esc(s.owner_first)} approves the swap once both fees are in.</p>` : ''}
+  ${feeBox(s, adminView)}
   <div class="acts">${acts}</div>
   ${open ? `<div class="chat" id="chat-${s.id}">${chatInner(s.id)}</div>` : ''}
  </article>`;
@@ -147,10 +224,10 @@ export function swaps() {
   const all = state.swaps || [], tab = state.tab;
   const g = {
     now: all.filter(needsMe),
-    upcoming: all.filter(s => !needsMe(s) && ['requested', ...LIVE].includes(s.status)),
+    upcoming: all.filter(s => !needsMe(s) && OPEN.includes(s.status)),
     history: all.filter(s => ['completed', 'declined', 'cancelled'].includes(s.status)),
   };
-  return `<div class="ph"><div><h1>Your swaps</h1><p>Answer requests, sort the meet-up in chat, and check each car when it changes hands.</p></div><a class="btn out" href="#find">Find a car</a></div>
+  return `<div class="ph"><div><h1>Your swaps</h1><p>Pick a car from your requests, pay your fee, approve, then check each car when it changes hands.</p></div><a class="btn out" href="#find">Find a car</a></div>
  <div class="tabs" role="tablist">${[['now', `Needs you${g.now.length ? ` · ${g.now.length}` : ''}`], ['upcoming', 'Upcoming and on the road'], ['history', 'History']].map(([k, t]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
  <div class="grid">${g[tab].length ? g[tab].map(s => swapCard(s)).join('') : '<p class="note">Nothing here right now.</p>'}</div>`;
 }

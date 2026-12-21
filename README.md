@@ -15,7 +15,9 @@ Run by RealEVR Technologies Ltd, National ICT Innovation Hub, Nakawa, Kampala.
 - Add their details and accept the Swapa rules.
 - Add cars with a photo. Each car waits for the team to inspect it.
 - Find a car for chosen dates and request it, offering one of their own ready cars in return.
-- Accept or decline requests, withdraw or cancel before the swap starts.
+- On signing in, see their car beside the swap requests received for it that day.
+- Answer requests in three steps: pick one of the cars offered, both members pay their fee to the Swapa team, then approve. Approve stays locked until the car is picked and both fees are in; approving declines the other requests for those dates. The pick can be changed until someone pays.
+- Decline requests, withdraw or cancel before the swap starts.
 - Chat inside each swap. Phone numbers and email addresses are blocked, so every swap stays on Swapa.
 - Pick-up and return checks with fuel, odometer, a checklist and photos. Low fuel, fuel shortfalls, late returns and odometer errors are flagged.
 - See what they pay for each swap: the daily rate of the car they receive × days.
@@ -24,9 +26,10 @@ Run by RealEVR Technologies Ltd, National ICT Innovation Hub, Nakawa, Kampala.
 - Mark permits checked, activate or lapse yearly memberships.
 - Approve or reject cars, mark insurance checked, move cars to Premium.
 - Record service checks (a car passes only when every item is ticked).
+- Record each member's swap fee as it arrives (Team HQ → Swaps → Mark paid).
 - See every swap, its checks and photos, and the sign-up list.
 
-Payments happen outside the app: members pay the Swapa team, and the team records memberships in Team HQ.
+Payments happen outside the app: members pay the Swapa team, and the team records memberships and swap fees in Team HQ.
 
 ## How it's built
 
@@ -48,7 +51,7 @@ supabase/tests/          rule checks that run on plain Postgres
 
 ## Set up the Supabase project (once)
 
-The app uses the Supabase project `swapa` (`mlyajsahzfyvgwvlsxtc`, in REALEVR's Org, region eu-central-1), set in `src/config.js`. Its database is already set up: both files in `supabase/migrations/` have been applied. To use a different project, see *Use a different Supabase project* below.
+The app uses the Supabase project `swapa` (`mlyajsahzfyvgwvlsxtc`, in REALEVR's Org, region eu-central-1), set in `src/config.js`. Its database is already set up: every file in `supabase/migrations/` has been applied. To use a different project, see *Use a different Supabase project* below.
 
 1. **Create the database** (done for `swapa`). In the Supabase dashboard, open *SQL Editor* and run each file in `supabase/migrations/` in order, whole. On a project that already has a `swapa_signups` table, the first keeps the table and its rows.
 2. **Email and password sign-in.** This works straight away. Under *Authentication → Sign In / Providers → Email*, decide on **Confirm email**. When it's on, new members must click an emailed link before they can sign in. Supabase's built-in mailer only sends to your own team's addresses, a few an hour. So either turn **Confirm email** off (members sign in as soon as they sign up, as on Artworks) or set up your own SMTP under *Authentication → Emails*. Password resets also send email, so they need SMTP for members too.
