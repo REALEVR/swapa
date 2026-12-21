@@ -11,7 +11,7 @@ Run by RealEVR Technologies Ltd, National ICT Innovation Hub, Nakawa, Kampala.
 - Join the early sign-up list (members and garages).
 - Browse the cars that are ready to swap (owners' names hidden until you sign in).
 
-**Members** (sign in with Google or an emailed link)
+**Members** (sign in with email and password, as on REAL EVR Artworks; Google too if it's switched on)
 - Add their details and accept the Swapa rules.
 - Add cars with a photo. Each car waits for the team to inspect it.
 - Find a car for chosen dates and request it, offering one of their own ready cars in return.
@@ -51,9 +51,10 @@ supabase/tests/          rule checks that run on plain Postgres
 The app uses the Supabase project `swapa` (`mlyajsahzfyvgwvlsxtc`, in REALEVR's Org, region eu-central-1), set in `src/config.js`. Its database is already set up: both files in `supabase/migrations/` have been applied. To use a different project, see *Use a different Supabase project* below.
 
 1. **Create the database** (done for `swapa`). In the Supabase dashboard, open *SQL Editor* and run each file in `supabase/migrations/` in order, whole. On a project that already has a `swapa_signups` table, the first keeps the table and its rows.
-2. **Turn on Google sign-in.** Follow [docs/google-sign-in.md](docs/google-sign-in.md): it covers the Google Cloud side, the Supabase Google provider, and the allowed sign-in addresses.
-3. **Email links.** Email sign-in works straight away, but Supabase's built-in mailer only sends a few emails an hour. Before launch, set up your own SMTP under *Authentication → Emails*.
-4. **Make yourself team.** Sign in to the app once, then in the SQL Editor:
+2. **Email and password sign-in.** This works straight away. Under *Authentication → Sign In / Providers → Email*, decide on **Confirm email**. When it's on, new members must click an emailed link before they can sign in. Supabase's built-in mailer only sends to your own team's addresses, a few an hour. So either turn **Confirm email** off (members sign in as soon as they sign up, as on Artworks) or set up your own SMTP under *Authentication → Emails*. Password resets also send email, so they need SMTP for members too.
+3. **Allowed addresses.** Under *Authentication → URL Configuration* set the Site URL to `https://realevr.github.io/swapa/`, and add `https://realevr.github.io/swapa/**` and `http://localhost:5173/**` to Redirect URLs. Confirmation and reset links use these.
+4. **Google sign-in (optional).** Follow [docs/google-sign-in.md](docs/google-sign-in.md). The Google button appears by itself once the provider is on.
+5. **Make yourself team.** Sign in to the app once, then in the SQL Editor:
    ```sql
    update profiles set is_team = true
    where id = (select id from auth.users where email = 'you@example.com');
