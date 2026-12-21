@@ -77,7 +77,7 @@ Keep the secret private: it goes into Supabase only, never into the app's code o
 4. Check that the **Callback URL** shown there matches the one you gave Google in step 2. If it doesn't, use the one Supabase shows, in both places.
 5. Click **Save**.
 
-Then give the app the **Client ID** (it's public, unlike the secret), so it can show Google's in-page button:
+Then give the app the **Client ID** (it's public, unlike the secret), so it can show Google's in-page button. For the `swapa` project it's already set in `src/config.js`. For a different client:
 
 - On GitHub, open **REALEVR/swapa → Settings → Secrets and variables → Actions → Variables** and add a repository variable `GOOGLE_CLIENT_ID` with the Client ID. Re-run the latest **Deploy** workflow, or push any change.
 - For local development, put `VITE_GOOGLE_CLIENT_ID=...` in a `.env` file.
