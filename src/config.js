@@ -3,6 +3,10 @@
 // Override either value with VITE_SUPABASE_URL / VITE_SUPABASE_KEY at build time.
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://mlyajsahzfyvgwvlsxtc.supabase.co';
 export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_u1T4cVOqNmd-xilNYAhlww_cQSHrOvq';
+// Google OAuth web client ID, the public half of the pair (the secret stays in Supabase).
+// With it, "Continue with Google" opens Google's account chooser over the page, as on
+// REAL EVR Estates. Without it, the button sends members to Google and back instead.
+export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 export const FUEL_STD = 75;
 export const MEMBER_FEE = 1000000;

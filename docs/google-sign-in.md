@@ -1,5 +1,9 @@
 # Set up "Start with Google"
 
+Swapa's Google sign-in works like REAL EVR Estates': Google's own button opens the account chooser over the page, so members never leave Swapa. If that can't load, the button sends them through Google and back instead.
+
+**Already have Estates' Google client?** You can reuse it. In Google Cloud, open that OAuth client and add `https://realevr.github.io` to *Authorized JavaScript origins* and the Supabase callback below to *Authorized redirect URIs*. Then skip to step 3.
+
 About 15 minutes. You need a Google account that can create a Google Cloud project, and access to the Supabase project `swapa` in REALEVR's Org.
 
 The addresses used below:
@@ -73,6 +77,13 @@ Keep the secret private: it goes into Supabase only, never into the app's code o
 4. Check that the **Callback URL** shown there matches the one you gave Google in step 2. If it doesn't, use the one Supabase shows, in both places.
 5. Click **Save**.
 
+Then give the app the **Client ID** (it's public, unlike the secret), so it can show Google's in-page button:
+
+- On GitHub, open **REALEVR/swapa → Settings → Secrets and variables → Actions → Variables** and add a repository variable `GOOGLE_CLIENT_ID` with the Client ID. Re-run the latest **Deploy** workflow, or push any change.
+- For local development, put `VITE_GOOGLE_CLIENT_ID=...` in a `.env` file.
+
+Without it, Google sign-in still works, but by redirecting to Google and back.
+
 Then, in **Authentication → URL Configuration**:
 
 - **Site URL:** `https://realevr.github.io/swapa/`
@@ -94,6 +105,8 @@ If something goes wrong:
 | Google: "Access blocked: Swapa has not completed the Google verification process" | The app is in Testing and that account isn't a test user. Add it, or publish the app. |
 | Back on Swapa but not signed in, or sent to the wrong page | Add the app's address under Supabase's Redirect URLs. |
 | Supabase: "Unsupported provider: provider is not enabled" | Google isn't switched on in Supabase, or wasn't saved. |
+| Google's button doesn't appear (Swapa's own button shows instead) | `GOOGLE_CLIENT_ID` isn't set, or `https://realevr.github.io` isn't an Authorized JavaScript origin. |
+| In-page sign-in fails with "audience" or "Unacceptable audience" | The Client ID in the app must also be listed in Supabase's Google *Client IDs*. |
 
 ## What members see
 

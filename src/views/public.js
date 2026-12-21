@@ -59,7 +59,7 @@ export function welcome() {
    <h1>Swap cars.<br><em>Not stress.</em></h1>
    <p class="lead">Offer yours, drive theirs. Every car on Swapa is serviced, fuelled and insured before it moves.</p>
    <div class="ctarow">
-    ${signedIn ? '<a class="btn" href="#home">Open Swapa</a>' : state.google ? `<button class="google" data-google>${GOOGLE_LOGO}Start with Google</button>` : '<a class="btn" href="#signin">Sign in or join</a>'}
+    ${signedIn ? '<a class="btn" href="#home">Open Swapa</a>' : state.google ? `<button class="google" data-google="start">${GOOGLE_LOGO}Start with Google</button>` : '<a class="btn" href="#signin">Sign in or join</a>'}
     <a class="btn out" href="#find">Browse cars</a>
    </div>
    ${signedIn || !state.google ? '' : '<p class="hnote">No Google account? <a href="#signin">Sign in with your email and password</a>.</p>'}

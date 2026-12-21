@@ -49,6 +49,8 @@ export async function signUp(email, password) {
 }
 export const resetPassword = email => run(sb.auth.resetPasswordForEmail(email, { redirectTo: back() + '#newpass' }));
 export const setPassword = password => run(sb.auth.updateUser({ password }));
+// Google's in-page sign-in hands back a signed ID token; Supabase checks it with Google.
+export const signInGoogleToken = (token, nonce) => run(sb.auth.signInWithIdToken({ provider: 'google', token, nonce }));
 export const signOut = () => run(sb.auth.signOut());
 
 // ---- Profile

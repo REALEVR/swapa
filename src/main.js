@@ -3,6 +3,7 @@ import * as api from './api.js';
 import { state, uid, isTeam, profileDone, memberReady } from './state.js';
 import { esc, iso, day, initials, toast, openDialog, closeDialog, loading, errorBox, carReady } from './ui.js';
 import { PHOTOS } from './cars.js';
+import { mountGoogle } from './google.js';
 import { welcome, terms, garages, join, signin, newpass, setup, showSlide } from './views/public.js';
 import { home, find, swaps, garage, membership, chatInner } from './views/member.js';
 import { admin } from './views/admin.js';
@@ -62,6 +63,7 @@ async function route() {
   }
   if (mine !== token) return;
   app.innerHTML = VIEWS[view]();
+  if (state.google) mountGoogle();
   if ($('slides')) showSlide(0);
   if (view !== 'welcome') window.scrollTo(0, 0);
   for (const id of [...watchers.keys()]) if (!$('chat-' + id)) stopChat(id);

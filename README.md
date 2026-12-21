@@ -53,7 +53,7 @@ The app uses the Supabase project `swapa` (`mlyajsahzfyvgwvlsxtc`, in REALEVR's 
 1. **Create the database** (done for `swapa`). In the Supabase dashboard, open *SQL Editor* and run each file in `supabase/migrations/` in order, whole. On a project that already has a `swapa_signups` table, the first keeps the table and its rows.
 2. **Email and password sign-in.** This works straight away. Under *Authentication → Sign In / Providers → Email*, decide on **Confirm email**. When it's on, new members must click an emailed link before they can sign in. Supabase's built-in mailer only sends to your own team's addresses, a few an hour. So either turn **Confirm email** off (members sign in as soon as they sign up, as on Artworks) or set up your own SMTP under *Authentication → Emails*. Password resets also send email, so they need SMTP for members too.
 3. **Allowed addresses.** Under *Authentication → URL Configuration* set the Site URL to `https://realevr.github.io/swapa/`, and add `https://realevr.github.io/swapa/**` and `http://localhost:5173/**` to Redirect URLs. Confirmation and reset links use these.
-4. **Google sign-in (optional).** Follow [docs/google-sign-in.md](docs/google-sign-in.md). The Google button appears by itself once the provider is on.
+4. **Google sign-in (optional).** Follow [docs/google-sign-in.md](docs/google-sign-in.md). The Google button appears by itself once the provider is on. Set the `GOOGLE_CLIENT_ID` repository variable so it opens over the page, as on REAL EVR Estates.
 5. **Make yourself team.** Sign in to the app once, then in the SQL Editor:
    ```sql
    update profiles set is_team = true
