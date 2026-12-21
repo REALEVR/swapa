@@ -51,6 +51,9 @@ select tests.throws($$insert into cars (make, model, year, plate, body, gear, fu
   values ('X','Y',2016,'ubk482t','SUV','Automatic','Petrol',5,1,'K')$$, 'duplicate key');
 select tests.eq((select status from cars where plate = 'UBK 482T'), 'pending', 'new cars wait for inspection');
 select tests.throws($$select team_set_permit(auth.uid(), true)$$, 'Only the Swapa team');
+select tests.throws($$select first_name(auth.uid())$$, 'permission denied');
+select tests.throws($$select member_can_swap(auth.uid())$$, 'permission denied');
+select tests.throws($$select * from swap_json(null::swaps, auth.uid())$$, 'permission denied');
 select tests.throws($$select * from admin_members()$$, 'Only the Swapa team');
 reset role;
 

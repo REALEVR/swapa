@@ -1,8 +1,8 @@
 // Supabase project. The publishable key is meant to be public: what it can do is
 // limited by the row-level security rules in supabase/migrations.
 // Override either value with VITE_SUPABASE_URL / VITE_SUPABASE_KEY at build time.
-export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://ybrfuimnmekjtyagstkm.supabase.co';
-export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_ebycIwiGZ0jCWzdru_g6bw_pzgw2Fwn';
+export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://mlyajsahzfyvgwvlsxtc.supabase.co';
+export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_u1T4cVOqNmd-xilNYAhlww_cQSHrOvq';
 
 export const FUEL_STD = 75;
 export const MEMBER_FEE = 1000000;

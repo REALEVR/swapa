@@ -48,9 +48,9 @@ supabase/tests/          rule checks that run on plain Postgres
 
 ## Set up the Supabase project (once)
 
-The app currently points at the Supabase project that holds the early sign-up list (`ybrfuimnmekjtyagstkm`, set in `src/config.js`). To use a different project, see *Use a different Supabase project* below first.
+The app uses the Supabase project `swapa` (`mlyajsahzfyvgwvlsxtc`, in REALEVR's Org, region eu-central-1), set in `src/config.js`. Its database is already set up: both files in `supabase/migrations/` have been applied. To use a different project, see *Use a different Supabase project* below.
 
-1. **Create the database.** In the Supabase dashboard, open *SQL Editor*, paste the whole of `supabase/migrations/20261220000000_swapa_app.sql` and run it. On a project that already has the `swapa_signups` table, it keeps the table and its rows; on a new project, it creates it.
+1. **Create the database** (done for `swapa`). In the Supabase dashboard, open *SQL Editor* and run each file in `supabase/migrations/` in order, whole. On a project that already has a `swapa_signups` table, the first keeps the table and its rows.
 2. **Turn on Google sign-in.** Follow [docs/google-sign-in.md](docs/google-sign-in.md): it covers the Google Cloud side, the Supabase Google provider, and the allowed sign-in addresses.
 3. **Email links.** Email sign-in works straight away, but Supabase's built-in mailer only sends a few emails an hour. Before launch, set up your own SMTP under *Authentication → Emails*.
 4. **Make yourself team.** Sign in to the app once, then in the SQL Editor:

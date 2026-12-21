@@ -1,14 +1,14 @@
 # Set up "Start with Google"
 
-About 15 minutes. You need a Google account that can create a Google Cloud project, and access to the Supabase project Swapa uses.
+About 15 minutes. You need a Google account that can create a Google Cloud project, and access to the Supabase project `swapa` in REALEVR's Org.
 
-`<project-ref>` below is your Supabase project's ID: the first part of its address, `https://<project-ref>.supabase.co` (the project's **Connect** dialog in the Supabase dashboard shows it). The addresses used below:
+The addresses used below:
 
 | What | Value |
 | --- | --- |
 | The app | `https://realevr.github.io/swapa/` |
 | Local development | `http://localhost:5173` |
-| Supabase callback | `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase shows the exact one on its Google provider page) |
+| Supabase callback | `https://mlyajsahzfyvgwvlsxtc.supabase.co/auth/v1/callback` |
 
 ## 1. Create a Google Cloud project
 
@@ -60,7 +60,7 @@ When you're ready for real members, open [Audience](https://console.cloud.google
 3. **Authorized JavaScript origins:** add
    - `https://realevr.github.io`
    - `http://localhost:5173` (for local work, remove it before launch)
-4. **Authorized redirect URIs:** add `https://<project-ref>.supabase.co/auth/v1/callback`
+4. **Authorized redirect URIs:** add `https://mlyajsahzfyvgwvlsxtc.supabase.co/auth/v1/callback`
 5. Click **Create**. Copy the **Client ID** and the **Client secret** (the secret is only shown in full now; you can download it as JSON).
 
 Keep the secret private: it goes into Supabase only, never into the app's code or the repository.
@@ -97,7 +97,7 @@ If something goes wrong:
 
 ## What members see
 
-Google's account screen says members are continuing to `<project-ref>.supabase.co`, which looks less trustworthy than a Swapa address. Two optional fixes, both later:
+Google's account screen says members are continuing to `mlyajsahzfyvgwvlsxtc.supabase.co`, which looks less trustworthy than a Swapa address. Two optional fixes, both later:
 
 - **Brand verification** (in Branding): shows the Swapa name and logo. Google reviews it, which can take a few business days.
 - **A custom domain for Supabase** (a paid Supabase add-on, for example `auth.swapa.ug`): replaces the `supabase.co` address on that screen. Change the redirect URI in Google to the new callback when you switch.
