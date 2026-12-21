@@ -59,10 +59,10 @@ export function welcome() {
    <h1>Swap cars.<br><em>Not stress.</em></h1>
    <p class="lead">Offer yours, drive theirs. Every car on Swapa is serviced, fuelled and insured before it moves.</p>
    <div class="ctarow">
-    ${signedIn ? '<a class="btn" href="#home">Open Swapa</a>' : `<button class="google" data-google>${GOOGLE_LOGO}Start with Google</button>`}
-    <a class="btn${signedIn ? ' out' : ''}" href="#find">Browse cars</a>
+    ${signedIn ? '<a class="btn" href="#home">Open Swapa</a>' : state.google ? `<button class="google" data-google>${GOOGLE_LOGO}Start with Google</button>` : '<a class="btn" href="#signin">Sign in or join</a>'}
+    <a class="btn out" href="#find">Browse cars</a>
    </div>
-   ${signedIn ? '' : '<p class="hnote">No Google account? <a href="#signin">Sign in with your email</a>.</p>'}
+   ${signedIn || !state.google ? '' : '<p class="hnote">No Google account? <a href="#signin">Sign in with your email</a>.</p>'}
   </div>
   <div class="hfoot">
    <div class="nowcar"><span class="swatch"></span><span><b id="slName">${s.name}</b><small id="slRate"></small></span></div>
@@ -85,8 +85,8 @@ export function welcome() {
 export function signin() {
   return `<div class="ph"><div><h1>Sign in to Swapa</h1><p>New here? Signing in creates your account. Then you add your details, and the Swapa team checks your permit and membership.</p></div></div>
  <div class="grid g2">
-  <section class="panel card"><h2 style="font-size:20px">Fastest</h2><button class="google" data-google style="margin-top:12px">${GOOGLE_LOGO}Continue with Google</button></section>
-  <form class="panel card" id="emailf"><h2 style="font-size:20px">Or use your email</h2><p class="note">We'll email you a link. Open it on this device to sign in.</p>
+  ${state.google ? `<section class="panel card"><h2 style="font-size:20px">Fastest</h2><button class="google" data-google style="margin-top:12px">${GOOGLE_LOGO}Continue with Google</button></section>` : ''}
+  <form class="panel card" id="emailf"><h2 style="font-size:20px">${state.google ? 'Or use your email' : 'Sign in with your email'}</h2><p class="note">We'll email you a link. Open it on this device to sign in.</p>
    <label class="f">Email<input name="email" type="email" required autocomplete="email" maxlength="120"></label>
    <button class="btn" type="submit">Email me a sign-in link</button><p class="note" id="emailMsg" role="status"></p></form>
  </div>

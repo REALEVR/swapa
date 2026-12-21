@@ -266,6 +266,8 @@ api.onAuth(async (event, session) => {
 });
 
 (async () => {
+  const methods = api.signInMethods().then(m => { state.google = !!m.google; });
   try { await setSession(await api.getSession()); } catch { /* signed out */ }
+  await methods;
   route();
 })();

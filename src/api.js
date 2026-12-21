@@ -27,6 +27,13 @@ const rpc = (fn, args) => run(sb.rpc(fn, args));
 const back = () => location.origin + location.pathname;
 export const getSession = async () => (await sb.auth.getSession()).data.session;
 export const onAuth = cb => sb.auth.onAuthStateChange((event, session) => cb(event, session));
+// Which sign-in methods are switched on in Supabase, so the app only offers those.
+export async function signInMethods() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(3000) });
+    return (await r.json()).external || {};
+  } catch { return {}; }
+}
 export const signInGoogle = () => run(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back() + '#home' } }));
 export const signInEmail = email => run(sb.auth.signInWithOtp({ email, options: { emailRedirectTo: back() + '#home' } }));
 export const signOut = () => run(sb.auth.signOut());

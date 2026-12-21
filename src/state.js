@@ -1,6 +1,7 @@
 // The signed-in member and what has been loaded for them.
 export const state = {
   session: null,
+  google: false,    // Google sign-in switched on in Supabase
   profile: null,
   cars: null,       // the member's own cars
   swaps: null,      // the member's swaps, as my_swaps() returns them
