@@ -126,7 +126,7 @@ select tests.throws(format($$select team_set_swap_paid(%L, 'owner', true)$$, :'s
 select select_swap(:'swap1');
 select tests.eq((select s->>'status' from my_swaps() s), 'selected', 'owner picks the offered car');
 select tests.throws(format($$select select_swap(%L)$$, :'swap1'), 'already been answered');
-select tests.throws(format($$select respond_swap(%L, true)$$, :'swap1'), 'Both fees');
+select tests.throws(format($$select respond_swap(%L, true)$$, :'swap1'), 'must pay their fee');
 select unselect_swap(:'swap1');
 select tests.eq((select s->>'status' from my_swaps() s), 'requested', 'owner can change the pick before anyone pays');
 select select_swap(:'swap1');
@@ -139,19 +139,16 @@ select tests.throws(format($$select team_set_swap_paid(%L, 'requester', true)$$,
 reset role;
 
 select set_config('request.jwt.claim.sub', :'T', false); set role authenticated;
+select tests.eq((admin_stats()->>'fees_due')::int, 1, 'fee due from the requester');
+select tests.throws(format($$select team_set_swap_paid(%L, 'owner', true)$$, :'swap1'), 'Only the member asking');
 select team_set_swap_paid(:'swap1', 'requester', true);
-select tests.eq((admin_stats()->>'fees_due')::int, 1, 'fee still due from one side');
+select tests.eq((admin_stats()->>'fees_due')::int, 0, 'requester''s fee paid');
 reset role;
 
 select set_config('request.jwt.claim.sub', :'B', false); set role authenticated;
 select tests.eq((select (s->>'requester_paid')::boolean from my_swaps() s), true, 'owner sees the requester has paid');
-select tests.throws(format($$select respond_swap(%L, true)$$, :'swap1'), 'Both fees');
+select tests.eq((select (s->>'owner_paid')::boolean from my_swaps() s), false, 'the owner pays nothing');
 select tests.throws(format($$select unselect_swap(%L)$$, :'swap1'), 'already been paid');
-reset role;
-
-select set_config('request.jwt.claim.sub', :'T', false); set role authenticated;
-select team_set_swap_paid(:'swap1', 'owner', true);
-select tests.eq((admin_stats()->>'fees_due')::int, 0, 'both fees paid');
 reset role;
 
 select set_config('request.jwt.claim.sub', :'B', false); set role authenticated;
@@ -208,7 +205,7 @@ select tests.eq((select status from swaps), 'completed', 'both returns complete 
 select tests.eq((select km from cars where id = :'harrier'), 84900, 'odometer follows the checks');
 select tests.eq((select owner_swaps from market() where model = 'Hilux'), 1, 'completed swaps counted');
 
--- ---- Several requests for one car: pick one, both pay, approve
+-- ---- Several requests for one car: pick one, the requester pays, approve
 select set_config('request.jwt.claim.sub', :'T', false); set role authenticated;
 select team_set_permit(:'C', true), team_set_membership(:'C', 'active');
 select team_record_service(id, km, '{"oil":true,"tyres":true}') from cars where plate = 'UBF 077C';
@@ -229,7 +226,7 @@ select select_swap(:'swap_c');
 select tests.throws(format($$select select_swap(%L)$$, :'swap_a'), 'already picked a car for those dates');
 reset role;
 select set_config('request.jwt.claim.sub', :'T', false); set role authenticated;
-select team_set_swap_paid(:'swap_c', 'requester', true), team_set_swap_paid(:'swap_c', 'owner', true);
+select team_set_swap_paid(:'swap_c', 'requester', true);
 reset role;
 select set_config('request.jwt.claim.sub', :'B', false); set role authenticated;
 select respond_swap(:'swap_c', true);
@@ -237,7 +234,7 @@ reset role;
 select tests.eq((select status from swaps where id = :'swap_c'), 'accepted', 'picked and paid request approved');
 select tests.eq((select status from swaps where id = :'swap_a'), 'declined', 'other requests for those dates declined');
 select set_config('request.jwt.claim.sub', :'T', false); set role authenticated;
-select tests.throws(format($$select team_set_swap_paid(%L, 'owner', false)$$, :'swap_c'), 'before approval');
+select tests.throws(format($$select team_set_swap_paid(%L, 'requester', false)$$, :'swap_c'), 'before approval');
 reset role;
 
 -- ---- Owners editing cars

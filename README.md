@@ -16,17 +16,17 @@ Run by RealEVR Technologies Ltd, National ICT Innovation Hub, Nakawa, Kampala.
 - Add cars with a photo. Each car waits for the team to inspect it.
 - Find a car for chosen dates and request it, offering one of their own ready cars in return.
 - On signing in, see their car beside the swap requests received for it that day.
-- Answer requests in three steps: pick one of the cars offered, both members pay their fee to the Swapa team, then approve. Approve stays locked until the car is picked and both fees are in; approving declines the other requests for those dates. The pick can be changed until someone pays.
+- Answer requests in three steps: pick one of the cars offered, the member who asked pays their fee to the Swapa team, then approve. Only the requester pays; the owner pays nothing for that swap. Approve stays locked until the car is picked and the fee is in; approving declines the other requests for those dates. The pick can be changed until the fee is paid.
 - Decline requests, withdraw or cancel before the swap starts.
 - Chat inside each swap. Phone numbers and email addresses are blocked, so every swap stays on Swapa.
 - Pick-up and return checks with fuel, odometer, a checklist and photos. Low fuel, fuel shortfalls, late returns and odometer errors are flagged.
-- See what they pay for each swap: the daily rate of the car they receive × days.
+- See what they pay when they ask for a swap: the daily rate of the car they receive × days.
 
 **The Swapa team** (members with `is_team` set)
 - Mark permits checked, activate or lapse yearly memberships.
 - Approve or reject cars, mark insurance checked, move cars to Premium.
 - Record service checks (a car passes only when every item is ticked).
-- Record each member's swap fee as it arrives (Team HQ → Swaps → Mark paid).
+- Record each requester's swap fee as it arrives (Team HQ → Swaps → Mark paid).
 - See every swap, its checks and photos, and the sign-up list.
 
 Payments happen outside the app: members pay the Swapa team, and the team records memberships and swap fees in Team HQ.

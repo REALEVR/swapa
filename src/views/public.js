@@ -45,7 +45,7 @@ export function plans(choose) {
   <p class="price">${p.examples}</p>
   <ul>${p.perks.map(x => `<li>${x}</li>`).join('')}</ul>
  </div>`).join('')}</div>
- <p class="note" style="margin-top:12px">Membership is ${ugx(MEMBER_FEE)} a year, paid once a year. On top of that, you pay for each day you drive a swapped car, by the class of that car.${choose ? ' You pay the Swapa team through the channels they give you. Nothing is charged in the app.' : ''}</p>`;
+ <p class="note" style="margin-top:12px">Membership is ${ugx(MEMBER_FEE)} a year, paid once a year. On top of that, when you ask for a swap, you pay for each day you drive the other car, by the class of that car. The member you swap with pays nothing for that swap.${choose ? ' You pay the Swapa team through the channels they give you. Nothing is charged in the app.' : ''}</p>`;
 }
 
 export function welcome() {
@@ -154,7 +154,7 @@ export function garages() {
 
 export function join() {
   const g = location.hash.includes('garage');
-  return `<div class="ph"><div><h1>${g ? 'Sign up your garage' : 'Join the Swapa list'}</h1><p>${g ? 'Partner garages pay UGX 500,000 a month and get up to 2 Swapa cars a month for repair.' : 'Be first in line when Swapa opens. Membership is UGX 1,000,000 a year, plus the daily rate of the car you drive.'} Early sign-ups are open until ${PROMO_END}.</p></div></div>
+  return `<div class="ph"><div><h1>${g ? 'Sign up your garage' : 'Join the Swapa list'}</h1><p>${g ? 'Partner garages pay UGX 500,000 a month and get up to 2 Swapa cars a month for repair.' : 'Be first in line when Swapa opens. Membership is UGX 1,000,000 a year, plus the daily rate of the car you drive when you ask for a swap.'} Early sign-ups are open until ${PROMO_END}.</p></div></div>
  <div class="tabs" role="tablist"><a role="tab" class="${g ? '' : 'on'}" href="#join">I want to swap my car</a><a role="tab" class="${g ? 'on' : ''}" href="#join?garage">I run a garage</a></div>
  <form class="panel card signup" id="signup" data-kind="${g ? 'garage' : 'member'}">
   <div class="two">

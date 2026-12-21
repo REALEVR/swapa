@@ -4,12 +4,13 @@ import { state, uid, memberReady } from '../state.js';
 import { esc, fmt, ugx, dstr, days, today, art, fuelBar, readyList, carReady, serviceLine, planFor, firstName, shortDate } from '../ui.js';
 import { plans } from './public.js';
 
-const LABEL = { requested: ['warn', 'Waiting for a reply'], selected: ['goldc', 'Car picked · fees due'], accepted: ['goldc', 'Confirmed'], in_progress: ['good', 'On the road'], completed: ['quiet', 'Completed'], declined: ['bad', 'Declined'], cancelled: ['quiet', 'Cancelled'] };
+const LABEL = { requested: ['warn', 'Waiting for a reply'], selected: ['goldc', 'Car picked · fee due'], accepted: ['goldc', 'Confirmed'], in_progress: ['good', 'On the road'], completed: ['quiet', 'Completed'], declined: ['bad', 'Declined'], cancelled: ['quiet', 'Cancelled'] };
 const LIVE = ['accepted', 'in_progress'];
 const OPEN = ['requested', 'selected', ...LIVE];
-const bothPaid = s => s.requester_paid && s.owner_paid;
-const iPaid = s => s.i_am_owner ? s.owner_paid : s.requester_paid;
-const label = s => s.status === 'selected' && bothPaid(s) ? ['good', 'Fees paid · ready to approve'] : LABEL[s.status];
+// Only the member who asks for the swap pays: the daily rate of the car they receive, for each day.
+const feePaid = s => !!s.requester_paid;
+const owesFee = s => !s.i_am_owner && s.status === 'selected' && !feePaid(s);
+const label = s => s.status === 'selected' && feePaid(s) ? ['good', 'Fee paid · ready to approve'] : LABEL[s.status];
 // Received today, in the member's own time zone.
 const isToday = ts => { const d = new Date(ts); return d.toDateString() === new Date().toDateString(); };
 
@@ -21,14 +22,13 @@ export function sv(s) {
   return {
     s, mine, theirs, ck,
     other: s.i_am_owner ? s.requester_first : s.owner_first,
-    myRate: s.i_am_owner ? s.owner_rate : s.requester_rate,
     started: s.start <= today(),
   };
 }
 export function needsMe(s) {
   const v = sv(s);
   if (s.status === 'requested' && s.i_am_owner) return true;
-  if (s.status === 'selected' && (!iPaid(s) || (s.i_am_owner && bothPaid(s)))) return true;
+  if (owesFee(s) || (s.status === 'selected' && s.i_am_owner && feePaid(s))) return true;
   if (LIVE.includes(s.status) && v.started && !v.ck(v.theirs, 'pickup')) return true;
   if (s.status === 'in_progress' && v.ck(v.mine, 'pickup') && !v.ck(v.mine, 'return')) return true;
   return false;
@@ -46,8 +46,8 @@ function readinessItems(p) {
 // ---- Home
 export function home() {
   const p = state.profile, sw = state.swaps || [], cars = state.cars || [];
-  const asks = sw.filter(s => s.i_am_owner && (s.status === 'requested' || (s.status === 'selected' && bothPaid(s))));
-  const toPay = sw.filter(s => s.status === 'selected' && !iPaid(s));
+  const asks = sw.filter(s => s.i_am_owner && (s.status === 'requested' || (s.status === 'selected' && feePaid(s))));
+  const toPay = sw.filter(owesFee);
   const live = sw.filter(s => LIVE.includes(s.status));
   const pickup = live.map(sv).find(v => v.started && !v.ck(v.theirs, 'pickup'));
   const month = today().slice(0, 7);
@@ -55,7 +55,7 @@ export function home() {
   const hot = (state.market || []).filter(c => !c.mine && !c.busy).slice(0, 12);
   return `<div class="hello"><h1>Hey ${esc(firstName(p.full_name))}, <span>where to next?</span></h1><a class="btn" href="#find">Find a car</a></div>
  ${memberReady(p) ? '' : `<div class="alert"><span><b>Almost there</b><br><span class="note">${esc(readinessItems(p).filter(x => !x[0]).map(x => x[1]).join(' · '))} still to do before you can swap.</span></span><a class="btn sm" href="#membership">See what's left</a></div>`}
- ${toPay.filter(s => !s.i_am_owner).map(s => `<div class="alert"><span><b>${esc(s.owner_first)} picked your ${esc(s.cars.requester.name)}</b><br><span class="note">Pay your fee of ${ugx(s.requester_rate * days(s.start, s.end))} to the Swapa team so ${esc(s.owner_first)} can approve the swap for ${dstr(s.start)} → ${dstr(s.end)}.</span></span><a class="btn hot sm" href="#swaps" data-tab="now">See swap</a></div>`).join('')}
+ ${toPay.map(s => `<div class="alert"><span><b>${esc(s.owner_first)} picked your ${esc(s.cars.requester.name)}</b><br><span class="note">Pay your fee of ${ugx(s.requester_rate * days(s.start, s.end))} to the Swapa team so ${esc(s.owner_first)} can approve the swap for ${dstr(s.start)} → ${dstr(s.end)}.</span></span><a class="btn hot sm" href="#swaps" data-tab="now">See swap</a></div>`).join('')}
  ${myCars(cars, sw)}
  ${pickup ? `<div class="alert" style="background:linear-gradient(90deg,rgba(255,210,63,.18),rgba(94,224,143,.12));border-color:rgba(255,210,63,.45)"><span><b>Pick-up day with ${esc(pickup.other)}</b><br><span class="note">Do the pick-up check on the ${esc(pickup.theirs.name)} before you drive off.</span></span><a class="btn sm" href="#swaps">Open swap</a></div>` : ''}
  <div class="grid g4" style="margin-bottom:28px">
@@ -78,7 +78,7 @@ export function home() {
 }
 
 // Each of the member's cars, with the requests for it received today and any car
-// already picked. The owner picks one offered car, both pay, then the owner approves.
+// already picked. The owner picks one offered car, the requester pays, then the owner approves.
 function myCars(cars, sw) {
   if (!cars.length) return '';
   const incoming = sw.filter(s => s.i_am_owner && ['requested', 'selected'].includes(s.status));
@@ -90,7 +90,7 @@ function myCars(cars, sw) {
       .sort((a, b) => (b.status === 'selected') - (a.status === 'selected') || a.start.localeCompare(b.start));
     return `<div class="mycar">
     <article class="panel car card">${art(c, 'h' + c.id, i ? 1 : 3, r.ok ? 'Ready to swap' : 'Not ready yet')}<div class="inner"><h2 style="font-size:20px">${c.year} ${esc(c.make)} ${esc(c.model)}</h2><span><span class="plate">${esc(c.plate)}</span></span><ul class="chips"><li>${c.body}</li><li>${c.seats} seats</li><li>${planFor(c).name}</li></ul>${r.ok ? '' : '<a class="note" href="#garage">See what it needs</a>'}</div></article>
-    <div class="offers">${offers.length ? `<p class="note" style="margin:0">${offers.some(s => s.status === 'selected') ? 'You picked a car. Both of you pay your fee to the Swapa team, then approve.' : `Pick one of the ${offers.length === 1 ? 'car' : 'cars'} offered for your ${esc(c.model)}. Then you both pay your fee, and you approve.`}</p>${offers.map(offerCard).join('')}`
+    <div class="offers">${offers.length ? `<p class="note" style="margin:0">${offers.some(s => s.status === 'selected') ? 'You picked a car. Once that member has paid their fee to the Swapa team, you approve.' : `Pick one of the ${offers.length === 1 ? 'car' : 'cars'} offered for your ${esc(c.model)}. They pay their fee, then you approve.`}</p>${offers.map(offerCard).join('')}`
       : `<p class="note">No requests for your ${esc(c.model)} today.${r.ok ? ' They show up here as members ask.' : ' Members can request it once the Swapa team has checked it.'}</p>`}</div>
     </div>`;
   }).join('')}</section>`;
@@ -107,7 +107,7 @@ function offerCard(s) {
     <ul class="chips">${car.seats ? `<li>${car.seats} seats</li>` : ''}${car.gear ? `<li>${car.gear}</li>` : ''}${car.fuel ? `<li>${car.fuel}</li>` : ''}<li class="mono">${dstr(s.start)} → ${dstr(s.end)} · ${n} ${n === 1 ? 'day' : 'days'}</li></ul>
     ${s.message ? `<p class="quote">${esc(s.message)}</p>` : ''}
     ${pickSteps(s)}
-    ${picked ? feeBox(s) : `<p class="note">If picked: you pay ${ugx(s.owner_rate * n)}, ${esc(s.requester_first)} pays ${ugx(s.requester_rate * n)}.</p>`}
+    ${picked ? feeBox(s) : `<p class="note">If picked, ${esc(s.requester_first)} pays ${ugx(s.requester_rate * n)}. You pay nothing.</p>`}
     <div class="acts">${ownerActs(s)}</div>
    </div>
   </article>`;
@@ -154,19 +154,15 @@ export function chatInner(id) {
 
 // The three steps before a swap is approved, and where this one is.
 export function pickSteps(s) {
-  const st = s.status === 'requested' ? 1 : s.status === 'selected' ? (bothPaid(s) ? 3 : 2) : 4;
-  return `<ol class="flow">${['Pick a car', 'Both pay the fee', 'Approve'].map((t, i) => `<li class="${i + 1 < st ? 'done' : i + 1 === st ? 'now' : ''}">${i + 1 < st ? '✓' : i + 1}<span>${t}</span></li>`).join('')}</ol>`;
+  const st = s.status === 'requested' ? 1 : s.status === 'selected' ? (feePaid(s) ? 3 : 2) : 4;
+  return `<ol class="flow">${['Pick a car', `${s.i_am_owner ? esc(s.requester_first) : 'You'} pay${s.i_am_owner ? 's' : ''} the fee`, 'Approve'].map((t, i) => `<li class="${i + 1 < st ? 'done' : i + 1 === st ? 'now' : ''}">${i + 1 < st ? '✓' : i + 1}<span>${t}</span></li>`).join('')}</ol>`;
 }
 
-// Who pays what for this swap, and whether the Swapa team has it yet.
+// The fee the requester pays, and whether the Swapa team has it yet.
 export function feeBox(s, adminView = false) {
-  const n = days(s.start, s.end);
-  const line = (who, rate, paid, side) => `<li><span>${who} <small class="mono">${ugx(rate)} × ${n} ${n === 1 ? 'day' : 'days'}</small></span><b>${ugx(rate * n)}</b>${s.status === 'selected' || paid ? `<span class="dot ${paid ? 'good' : 'warn'}">${paid ? 'Paid' : 'Waiting'}</span>` : ''}${adminView && s.status === 'selected' ? `<button class="btn sm ${paid ? 'ghost' : ''}" data-paid="${side}" data-s="${s.id}" data-v="${!paid}">${paid ? 'Undo' : 'Mark paid'}</button>` : ''}</li>`;
-  const me = s.i_am_owner ? 'owner' : 'requester';
-  const rows = adminView
-    ? [[esc(s.requester_first), s.requester_rate, s.requester_paid, 'requester'], [esc(s.owner_first), s.owner_rate, s.owner_paid, 'owner']]
-    : [['You', s[me + '_rate'], s[me + '_paid'], me], [esc(s.i_am_owner ? s.requester_first : s.owner_first), s[(me === 'owner' ? 'requester' : 'owner') + '_rate'], s[(me === 'owner' ? 'requester' : 'owner') + '_paid']]];
-  return `<div class="fees"><span class="cap">Fees, paid to the Swapa team</span><ul>${rows.map(r => line(...r)).join('')}</ul>${!adminView && s.status === 'selected' && !iPaid(s) ? '<p class="note">Pay the Swapa team through the channels they give you. Nothing is charged in the app. The team marks it here once it arrives.</p>' : ''}</div>`;
+  const n = days(s.start, s.end), paid = feePaid(s), payer = adminView || s.i_am_owner ? esc(s.requester_first) : 'You';
+  return `<div class="fees"><span class="cap">Fee, paid to the Swapa team</span><ul><li><span>${payer} <small class="mono">${ugx(s.requester_rate)} × ${n} ${n === 1 ? 'day' : 'days'} for the ${esc(s.cars.owner.name)}</small></span><b>${ugx(s.requester_rate * n)}</b>${s.status === 'selected' || paid ? `<span class="dot ${paid ? 'good' : 'warn'}">${paid ? 'Paid' : 'Waiting'}</span>` : ''}${adminView && s.status === 'selected' ? `<button class="btn sm ${paid ? 'ghost' : ''}" data-paid="requester" data-s="${s.id}" data-v="${!paid}">${paid ? 'Undo' : 'Mark paid'}</button>` : ''}</li></ul>
+  ${!adminView && s.i_am_owner ? '<p class="note">You pay nothing for this swap. The member who asks pays.</p>' : ''}${owesFee(s) && !adminView ? '<p class="note">Pay the Swapa team through the channels they give you. Nothing is charged in the app. The team marks it here once it arrives.</p>' : ''}</div>`;
 }
 
 // What the car's owner can do with a request: pick, then approve once both have paid.
@@ -177,8 +173,8 @@ function ownerActs(s) {
       : `<button class="btn sm" data-pick="${s.id}">Pick this car</button><button class="btn sm out" data-act="decline" data-s="${s.id}">Decline</button>`;
   }
   if (s.status === 'selected') {
-    const ok = bothPaid(s);
-    return `<button class="btn sm ${ok ? 'hot' : ''}" data-act="accept" data-s="${s.id}" ${ok ? '' : 'disabled title="Both fees must be paid first"'}>Approve swap</button>${!s.requester_paid && !s.owner_paid ? `<button class="btn sm out" data-unpick="${s.id}">Change pick</button>` : ''}<button class="btn sm ghost" data-act="decline" data-s="${s.id}">Decline</button>`;
+    const ok = feePaid(s);
+    return `<button class="btn sm ${ok ? 'hot' : ''}" data-act="accept" data-s="${s.id}" ${ok ? '' : `disabled title="${esc(s.requester_first)}'s fee must be paid first"`}>Approve swap</button>${!s.requester_paid ? `<button class="btn sm out" data-unpick="${s.id}">Change pick</button>` : ''}<button class="btn sm ghost" data-act="decline" data-s="${s.id}">Decline</button>`;
   }
   return '';
 }
@@ -213,7 +209,7 @@ export function swapCard(s, adminView = false) {
   <div class="swap">${adminView ? tile(v.mine, `${esc(s.requester_first)} hands over`) : tile(v.mine, 'You hand over')}<span class="arrow" aria-hidden="true">⇄</span>${adminView ? tile(v.theirs, `${esc(s.owner_first)} hands over`) : tile(v.theirs, `You get ${esc(v.other)}'s`)}</div>
   ${s.message ? `<p class="quote"><span class="cap" style="display:block">${adminView ? esc(s.requester_first) + ' wrote' : s.i_am_owner ? esc(v.other) + ' wrote' : 'You wrote'}</span>${esc(s.message)}</p>` : ''}
   ${['requested', 'selected'].includes(s.status) ? pickSteps(s) : ''}
-  ${!adminView && s.status === 'selected' && !s.i_am_owner ? `<p class="note"><b>${esc(s.owner_first)} picked your ${esc(v.mine.name)}.</b> Pay your fee to the Swapa team, then ${esc(s.owner_first)} approves the swap once both fees are in.</p>` : ''}
+  ${!adminView && s.status === 'selected' && !s.i_am_owner ? `<p class="note"><b>${esc(s.owner_first)} picked your ${esc(v.mine.name)}.</b> Pay your fee to the Swapa team, then ${esc(s.owner_first)} approves the swap.</p>` : ''}
   ${feeBox(s, adminView)}
   <div class="acts">${acts}</div>
   ${open ? `<div class="chat" id="chat-${s.id}">${chatInner(s.id)}</div>` : ''}
