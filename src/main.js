@@ -4,12 +4,12 @@ import { state, uid, isTeam, profileDone, memberReady } from './state.js';
 import { esc, iso, day, initials, toast, openDialog, closeDialog, loading, errorBox, carReady } from './ui.js';
 import { PHOTOS } from './cars.js';
 import { mountGoogle } from './google.js';
-import { welcome, terms, garages, join, signin, newpass, setup, showSlide } from './views/public.js';
+import { welcome, terms, garages, join, signin, setup, showSlide } from './views/public.js';
 import { home, find, swaps, garage, membership, chatInner } from './views/member.js';
 import { admin } from './views/admin.js';
 import { requestDialog, checkDialog, carDialog, serviceDialog, photosDialog } from './dialogs.js';
 
-const VIEWS = { welcome, terms, garages, join, signin, newpass, setup, find, home, swaps, garage, membership, admin };
+const VIEWS = { welcome, terms, garages, join, signin, setup, find, home, swaps, garage, membership, admin };
 const PUBLIC = ['welcome', 'terms', 'garages', 'join', 'signin'];
 const NAV = [['home', 'Home'], ['find', 'Find a car'], ['swaps', 'Swaps'], ['garage', 'Garage'], ['membership', 'Membership'], ['admin', 'Admin']];
 const $ = id => document.getElementById(id);
@@ -47,7 +47,7 @@ async function route() {
     return go('signin');
   }
   if (signedIn && view === 'signin') return go('home');
-  if (signedIn && !profileDone(state.profile) && !PUBLIC.includes(view) && view !== 'newpass') view = 'setup';
+  if (signedIn && !profileDone(state.profile) && !PUBLIC.includes(view)) view = 'setup';
   if (signedIn && view === 'setup' && profileDone(state.profile)) return go('home');
   if (view === 'admin' && !isTeam()) return go('home');
 
@@ -63,7 +63,7 @@ async function route() {
   }
   if (mine !== token) return;
   app.innerHTML = VIEWS[view]();
-  if (state.google) mountGoogle();
+  mountGoogle();
   if ($('slides')) showSlide(0);
   if (view !== 'welcome') window.scrollTo(0, 0);
   for (const id of [...watchers.keys()]) if (!$('chat-' + id)) stopChat(id);
@@ -127,7 +127,6 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,a');
   if (!t) return;
   const d = t.dataset;
-  if (d.authmode) { e.preventDefault(); state.authMode = d.authmode; route(); return; }
   if ('google' in d) { api.signInGoogle().catch(x => toast(x.message)); return; }
   if (d.go) { if (d.go === 'welcome') { history.replaceState(null, '', location.pathname); route(); } else go(d.go); return; }
   if ('close' in d) { closeDialog(); return; }
@@ -196,28 +195,6 @@ document.addEventListener('submit', async e => {
     return;
   }
   if (f.id === 'signup') { e.preventDefault(); saveSignup(f); return; }
-  if (f.id === 'authf') {
-    e.preventDefault();
-    const msg = $('authMsg'), btn = f.querySelector('button'), mode = f.dataset.mode;
-    const email = f.email.value.trim(), password = f.password?.value;
-    btn.disabled = true; msg.textContent = mode === 'reset' ? 'Sending…' : 'One moment…';
-    try {
-      if (mode === 'in') await api.signInPassword(email, password);
-      else if (mode === 'up') {
-        const { confirm } = await api.signUp(email, password);
-        if (confirm) { msg.textContent = 'Account created. Open the confirmation link we emailed you, then sign in.'; return; }
-      } else { await api.resetPassword(email); msg.textContent = 'If that email has an account, a reset link is on its way.'; return; }
-    } catch (x) { msg.textContent = x.message; btn.disabled = false; }
-    return;
-  }
-  if (f.id === 'newpassf') {
-    e.preventDefault();
-    const msg = $('newpassMsg');
-    if (f.password.value !== f.again.value) { msg.textContent = 'The two passwords don\'t match.'; return; }
-    try { await api.setPassword(f.password.value); toast('Password saved.'); go('home'); }
-    catch (x) { msg.textContent = x.message; }
-    return;
-  }
   if (f.id === 'setupf' || f.id === 'profilef') {
     e.preventDefault();
     const msg = $(f.id === 'setupf' ? 'setupMsg' : 'profileMsg');
@@ -280,17 +257,12 @@ api.onAuth(async (event, session) => {
     invalidate('cars', 'swaps', 'market', 'admin');
     history.replaceState(null, '', location.pathname);
     route();
-  } else if (event === 'PASSWORD_RECOVERY') {
-    await setSession(session);
-    go('newpass');
   } else if (event === 'TOKEN_REFRESHED') {
     state.session = session;
   }
 });
 
 (async () => {
-  const methods = api.signInMethods().then(m => { state.google = !!m.google; });
   try { await setSession(await api.getSession()); } catch { /* signed out */ }
-  await methods;
   route();
 })();

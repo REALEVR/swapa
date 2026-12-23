@@ -59,10 +59,9 @@ export function welcome() {
    <h1>Swap cars.<br><em>Not stress.</em></h1>
    <p class="lead">Offer yours, drive theirs. Every car on Swapa is serviced, fuelled and insured before it moves.</p>
    <div class="ctarow">
-    ${signedIn ? '<a class="btn" href="#home">Open Swapa</a>' : state.google ? `<button class="google" data-google="start">${GOOGLE_LOGO}Start with Google</button>` : '<a class="btn" href="#signin">Sign in or join</a>'}
+    ${signedIn ? '<a class="btn" href="#home">Open Swapa</a>' : `<button class="google" data-google="start">${GOOGLE_LOGO}Start with Google</button>`}
     <a class="btn out" href="#find">Browse cars</a>
    </div>
-   ${signedIn || !state.google ? '' : '<p class="hnote">No Google account? <a href="#signin">Sign in with your email and password</a>.</p>'}
   </div>
   <div class="hfoot">
    <div class="nowcar"><span class="swatch"></span><span><b id="slName">${s.name}</b><small id="slRate"></small></span></div>
@@ -83,38 +82,9 @@ export function welcome() {
 }
 
 export function signin() {
-  const mode = state.authMode || 'in';
-  const pw = (name, auto) => `<label class="f">Password<input name="${name}" type="password" required minlength="8" maxlength="72" autocomplete="${auto}"></label>`;
-  const email = '<label class="f">Email<input name="email" type="email" required autocomplete="email" maxlength="120"></label>';
-  const forms = {
-    in: `<form class="panel card" id="authf" data-mode="in"><h2 style="font-size:20px">${state.google ? 'Or use your email' : 'Sign in'}</h2>
-   ${email}${pw('password', 'current-password')}
-   <button class="btn" type="submit">Sign in</button><p class="note" id="authMsg" role="status"></p>
-   <p class="note"><a href="#signin" data-authmode="reset">Forgot your password?</a></p>
-   <p class="note">New to Swapa? <a href="#signin" data-authmode="up">Create an account</a></p></form>`,
-    up: `<form class="panel card" id="authf" data-mode="up"><h2 style="font-size:20px">Create your account</h2>
-   ${email}${pw('password', 'new-password')}<p class="note">At least 8 characters.</p>
-   <button class="btn" type="submit">Create account</button><p class="note" id="authMsg" role="status"></p>
-   <p class="note">Already a member? <a href="#signin" data-authmode="in">Sign in</a></p></form>`,
-    reset: `<form class="panel card" id="authf" data-mode="reset"><h2 style="font-size:20px">Reset your password</h2><p class="note">We'll email you a link to choose a new password.</p>
-   ${email}
-   <button class="btn" type="submit">Email me a reset link</button><p class="note" id="authMsg" role="status"></p>
-   <p class="note"><a href="#signin" data-authmode="in">Back to sign in</a></p></form>`,
-  };
-  return `<div class="ph"><div><h1>${mode === 'up' ? 'Join Swapa' : 'Sign in to Swapa'}</h1><p>Sign in with your email and password. New members add their details next, and the Swapa team checks their permit and membership.</p></div></div>
- <div class="grid g2">
-  ${state.google && mode !== 'reset' ? `<section class="panel card"><h2 style="font-size:20px">Fastest</h2><button class="google" data-google style="margin-top:12px">${GOOGLE_LOGO}Continue with Google</button></section>` : ''}
-  ${forms[mode] || forms.in}
- </div>
+  return `<div class="ph"><div><h1>Sign in to Swapa</h1><p>Use your Google account to sign in or join. New members add their details next, and the Swapa team checks their permit and membership.</p></div></div>
+ <section class="panel card" style="max-width:480px"><button class="google" data-google>${GOOGLE_LOGO}Continue with Google</button></section>
  <p class="note" style="margin-top:14px">By signing in you agree to the <a href="#terms">member terms (draft)</a>.</p>`;
-}
-
-export function newpass() {
-  return `<div class="ph"><div><h1>Choose a new password</h1></div></div>
- <form class="panel card" id="newpassf" style="max-width:480px">
-  <label class="f">New password<input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-  <label class="f">Type it again<input name="again" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-  <button class="btn" type="submit">Save password</button><p class="note" id="newpassMsg" role="status"></p></form>`;
 }
 
 export function setup() {

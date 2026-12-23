@@ -13,9 +13,6 @@ function friendly(error) {
   if (/cars_plate_key/.test(m)) return 'That number plate is already on Swapa.';
   if (/profiles_phone_check/.test(m)) return 'Please enter a Ugandan mobile number, like 0772 123 456.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Swapa can\'t be reached just now. Check your connection and try again.';
-  if (/Invalid login credentials/i.test(m)) return 'That email and password don\'t match. Check them, or reset your password.';
-  if (/Email not confirmed/i.test(m)) return 'Please open the confirmation link we emailed you, then sign in.';
-  if (/already registered|already been registered/i.test(m)) return 'There\'s already an account with that email. Sign in instead.';
   if (/rate limit|too many/i.test(m)) return 'Too many tries. Please wait a few minutes and try again.';
   if (/JWT|not authenticated/i.test(m)) return 'Your session has ended. Please sign in again.';
   return m;
@@ -31,24 +28,8 @@ const rpc = (fn, args) => run(sb.rpc(fn, args));
 const back = () => location.origin + location.pathname;
 export const getSession = async () => (await sb.auth.getSession()).data.session;
 export const onAuth = cb => sb.auth.onAuthStateChange((event, session) => cb(event, session));
-// Which sign-in methods are switched on in Supabase, so the app only offers those.
-export async function signInMethods() {
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(3000) });
-    return (await r.json()).external || {};
-  } catch { return {}; }
-}
+// Members sign in with Google only.
 export const signInGoogle = () => run(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back() + '#home' } }));
-// Email and password, the same way members sign in on REAL EVR Artworks.
-export const signInPassword = (email, password) => run(sb.auth.signInWithPassword({ email, password }));
-export async function signUp(email, password) {
-  const data = await run(sb.auth.signUp({ email, password, options: { emailRedirectTo: back() + '#home' } }));
-  // With email confirmation on, Supabase answers a repeat sign-up with a user that has no identities.
-  if (data.user && !data.user.identities?.length) throw new Error('There\'s already an account with that email. Sign in instead.');
-  return { confirm: !data.session };
-}
-export const resetPassword = email => run(sb.auth.resetPasswordForEmail(email, { redirectTo: back() + '#newpass' }));
-export const setPassword = password => run(sb.auth.updateUser({ password }));
 // Google's in-page sign-in hands back a signed ID token; Supabase checks it with Google.
 export const signInGoogleToken = (token, nonce) => run(sb.auth.signInWithIdToken({ provider: 'google', token, nonce }));
 export const signOut = () => run(sb.auth.signOut());
