@@ -223,6 +223,8 @@ reset role;
 select set_config('request.jwt.claim.sub', :'B', false); set role authenticated;
 select tests.eq((select count(*) from my_swaps() s where s->>'status' = 'requested'), 2::bigint, 'owner sees both requests');
 select select_swap(:'swap_c');
+insert into messages (swap_id, body) values (:'swap_c', 'Picked your Vitz. Pay the fee and I''ll approve.');
+select tests.eq((select count(*) from messages where swap_id = :'swap_c'), 1::bigint, 'chat works once a car is picked');
 select tests.throws(format($$select select_swap(%L)$$, :'swap_a'), 'already picked a car for those dates');
 reset role;
 select set_config('request.jwt.claim.sub', :'T', false); set role authenticated;
