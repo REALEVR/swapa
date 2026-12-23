@@ -3,6 +3,7 @@ import * as api from './api.js';
 import { state, uid, isTeam, profileDone, memberReady } from './state.js';
 import { esc, iso, day, initials, toast, openDialog, closeDialog, loading, errorBox, carReady } from './ui.js';
 import { PHOTOS } from './cars.js';
+import { SIGNUP_COPY_TO, SIGNUP_COPY_CC } from './config.js';
 import { mountGoogle } from './google.js';
 import { welcome, terms, garages, join, signin, setup, showSlide } from './views/public.js';
 import { home, find, swaps, garage, membership, chatInner } from './views/member.js';
@@ -211,6 +212,31 @@ document.addEventListener('submit', async e => {
   }
 });
 
+// Email a copy of a saved sign-up to the Swapa team. Best effort: the sign-up is
+// already in the database, so a failed email never shows the visitor an error.
+function emailSignupCopy(row) {
+  if (!SIGNUP_COPY_TO) return;
+  const d = row.details || {};
+  const body = {
+    _subject: `New Swapa ${row.kind === 'garage' ? 'garage' : 'member'} sign-up: ${row.name}`,
+    _template: 'table', _captcha: 'false',
+    ...(SIGNUP_COPY_CC ? { _cc: SIGNUP_COPY_CC } : {}),
+    Type: row.kind === 'garage' ? 'Partner garage' : 'Member',
+    Name: row.name,
+    ...(d.contact_person ? { 'Contact person': d.contact_person } : {}),
+    Phone: row.phone,
+    Email: row.email || '(none given)',
+    [row.kind === 'garage' ? 'Workshop location' : 'Town']: row.town,
+    ...(d.car ? { Car: d.car } : {}),
+    ...(d.services ? { 'What they repair': d.services } : {}),
+    ...(d.heard ? { 'Heard about Swapa': d.heard } : {}),
+    'Signed up on': row.source,
+  };
+  fetch(`https://formsubmit.co/ajax/${SIGNUP_COPY_TO}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body),
+  }).catch(() => {});
+}
+
 async function saveSignup(form) {
   const f = new FormData(form), kind = form.dataset.kind, msg = $('signupMsg');
   const phone = String(f.get('phone') || '').replace(/[\s-]/g, '');
@@ -221,6 +247,7 @@ async function saveSignup(form) {
   const btn = form.querySelector('button'); btn.disabled = true; msg.textContent = 'Saving…';
   try {
     await api.joinList(row);
+    emailSignupCopy(row);
     form.reset();
     msg.textContent = kind === 'garage' ? 'Thank you. The Swapa team will call you about the partner contract.' : "You're on the list. We'll be in touch before Swapa opens.";
     toast('Sign-up saved');
