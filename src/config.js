@@ -8,6 +8,11 @@ export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable
 // REAL EVR Estates. Without it, the button sends members to Google and back instead.
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '663216325950-6lcolkipp3138oao9cqk43itd7guu4bf.apps.googleusercontent.com';
 
+// Each early sign-up is also emailed to the Swapa team through FormSubmit (formsubmit.co).
+// The first sign-up sends an activation email to SIGNUP_COPY_TO; copies start once it is confirmed.
+export const SIGNUP_COPY_TO = 'realevrug@gmail.com';
+export const SIGNUP_COPY_CC = 'eugenetukei127@gmail.com';
+
 export const FUEL_STD = 75;
 export const MEMBER_FEE = 1000000;
 export const PROMO_END = '31 January 2027';
