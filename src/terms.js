@@ -22,7 +22,7 @@ export const MEMBER_TERMS=[
 ];
 export const GARAGE_TERMS=[
  ['The partner programme','A partner garage pays RealEVR UGX 500,000 a month to be a Swapa partner garage. In return, RealEVR sends the garage up to 2 Swapa cars a month for repair, lists it in Swapa as a partner garage, and recommends it to members.'],
- ['Fees','The partner fee is paid monthly in advance, by the 5th of each month, to RealEVR. It is not refundable for a month that has started. Repair slots not used in a month do not carry over. Repair work itself is paid at the garage\'s quoted price, approved in writing before work starts.'],
+ ['Fees','The partner fee is paid monthly in advance, by the 5th of each month, to RealEVR. It is not refundable for a month that has started. Repair slots not used in a month do not carry over. Each repair is done at the garage\'s written quote, approved by RealEVR before work starts. RealEVR pays half of each approved quote; the other half is paid by the car\'s owner.'],
  ['Term and ending','The contract runs month to month after a first term of 3 months. Either side can end it with 30 days\' written notice. RealEVR may end it at once for poor or unsafe work, overcharging, fraud, or misuse of members\' data.'],
  ['Who can partner','The garage must be a registered business with a valid trading licence, a fixed workshop address, qualified mechanics, and insurance that covers customers\' cars while in its care.'],
  ['Standard of work','The garage gives a written quote before any work, uses genuine or good-quality parts and says which, returns replaced parts on request, keeps to agreed turnaround times, and guarantees its workmanship for at least 30 days or 1,000 km.'],
